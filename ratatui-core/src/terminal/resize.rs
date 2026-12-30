@@ -312,7 +312,7 @@ mod tests {
         )
         .unwrap();
 
-        let narrower = Rect::new(10, 5, 15, 4);
+        let narrower = Rect::new(8, 7, 15, 4);
         terminal.resize(narrower).unwrap();
 
         assert_eq!(terminal.viewport_area, narrower);
@@ -328,9 +328,9 @@ mod tests {
             .unwrap();
         assert_eq!(completed.area, narrower);
         assert_eq!(completed.buffer.area, narrower);
-        assert_eq!(terminal.backend().buffer()[(10, 5)].symbol(), "h");
-        assert_eq!(terminal.backend().buffer()[(11, 5)].symbol(), "i");
-        assert_eq!(terminal.backend().buffer()[(10, 0)].symbol(), " ");
+        assert_eq!(terminal.backend().buffer()[(8, 7)].symbol(), "h");
+        assert_eq!(terminal.backend().buffer()[(9, 7)].symbol(), "i");
+        assert_eq!(terminal.backend().buffer()[(8, 0)].symbol(), " ");
 
         // Resizing to the same area again must be idempotent.
         terminal.resize(narrower).unwrap();
@@ -349,8 +349,31 @@ mod tests {
         )
         .unwrap();
         terminal.backend_mut().0.clear();
-        terminal.resize(Rect::new(10, 5, 20, 6)).unwrap();
+        let resized = Rect::new(8, 7, 20, 6);
+        terminal.resize(resized).unwrap();
         assert_eq!(terminal.backend().0, &[]);
+        assert_eq!(terminal.viewport_area, resized);
+        assert_eq!(terminal.buffers[terminal.current].area, resized);
+        assert_eq!(terminal.buffers[1 - terminal.current].area, resized);
+    }
+
+    #[test]
+    fn resize_fixed_horizontal_shrink_to_zero_width_preserves_origin() {
+        let backend = TestBackend::new(40, 20);
+        let mut terminal = Terminal::with_options(
+            backend,
+            TerminalOptions {
+                viewport: Viewport::Fixed(Rect::new(10, 5, 20, 4)),
+            },
+        )
+        .unwrap();
+
+        let empty = Rect::new(8, 7, 0, 4);
+        terminal.resize(empty).unwrap();
+
+        assert_eq!(terminal.viewport_area, empty);
+        assert_eq!(terminal.buffers[terminal.current].area, empty);
+        assert_eq!(terminal.buffers[1 - terminal.current].area, empty);
     }
 
     #[test]
